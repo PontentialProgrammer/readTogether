@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ReadTogether</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111113;
+    --surface2: #18181c;
+    --border: #2a2a30;
+    --accent: #c9a84c;
+    --accent2: #e8c97a;
+    --text: #e8e6e0;
+    --text-muted: #7a7870;
+    --text-dim: #3a3a40;
+    --danger: #c44;
+    --success: #4a9;
+    --ayot: #c9a84c;
+    --ivyy: #a07cc5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(201,168,76,0.04) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(160,124,197,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ---- SETUP SCREEN ---- */
+  #setup-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 2rem;
+  }
+  .setup-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 3rem;
+    max-width: 480px;
+    width: 100%;
+  }
+  .setup-box h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.2rem;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .setup-box p { color: var(--text-muted); line-height: 1.7; margin-bottom: 2rem; font-size: 12px; }
+  .setup-box label { display: block; color: var(--text-muted); margin-bottom: 0.4rem; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .setup-box input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); padding: 0.75rem 1rem; font-family: 'DM Mono', monospace;
+    font-size: 12px; border-radius: 2px; margin-bottom: 1.2rem; outline: none;
+    transition: border-color 0.2s;
+  }
+  .setup-box input:focus { border-color: var(--accent); }
+  .btn {
+    background: var(--accent); color: #0a0a0b; border: none; padding: 0.8rem 1.5rem;
+    font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+    border-radius: 2px; transition: all 0.2s; width: 100%;
+  }
+  .btn:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-outline {
+    background: transparent; color: var(--text-muted); border: 1px solid var(--border);
+    padding: 0.8rem 1.5rem; font-family: 'DM Mono', monospace; font-size: 12px;
+    letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+    border-radius: 2px; transition: all 0.2s;
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm {
+    padding: 0.5rem 1rem; font-size: 11px;
+  }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #e55; }
+
+  /* ---- LOGIN SCREEN ---- */
+  #login-screen {
+    display: none; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 2rem;
+  }
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 3rem;
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+  }
+  .login-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.8rem;
+    font-weight: 300;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    margin-bottom: 0.3rem;
+  }
+  .login-tagline { color: var(--text-muted); font-size: 11px; letter-spacing: 0.15em; margin-bottom: 2.5rem; }
+  .user-select { display: flex; gap: 1rem; margin-bottom: 2rem; }
+  .user-btn {
+    flex: 1; padding: 1.2rem; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 2px; cursor: pointer; transition: all 0.2s; color: var(--text-muted);
+    font-family: 'DM Mono', monospace; font-size: 12px; text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .user-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .user-btn.selected-ayot { border-color: var(--ayot); color: var(--ayot); background: rgba(201,168,76,0.05); }
+  .user-btn.selected-ivyy { border-color: var(--ivyy); color: var(--ivyy); background: rgba(160,124,197,0.05); }
+  .login-error { color: var(--danger); font-size: 11px; margin-top: 0.5rem; min-height: 1.2em; }
+
+  /* ---- MAIN APP ---- */
+  #app { display: none; position: relative; z-index: 1; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2rem; border-bottom: 1px solid var(--border);
+    background: var(--surface); position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-logo { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; color: var(--accent); font-weight: 300; }
+  .topbar-user { display: flex; align-items: center; gap: 1rem; }
+  .user-badge {
+    padding: 0.3rem 0.8rem; border-radius: 2px; font-size: 11px; letter-spacing: 0.1em;
+    text-transform: uppercase; font-weight: 500;
+  }
+  .badge-ayot { background: rgba(201,168,76,0.15); color: var(--ayot); border: 1px solid rgba(201,168,76,0.3); }
+  .badge-ivyy { background: rgba(160,124,197,0.15); color: var(--ivyy); border: 1px solid rgba(160,124,197,0.3); }
+
+  .nav-tabs {
+    display: flex; padding: 0 2rem; background: var(--surface);
+    border-bottom: 1px solid var(--border); gap: 0;
+  }
+  .nav-tab {
+    padding: 0.9rem 1.5rem; color: var(--text-muted); cursor: pointer;
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    border-bottom: 2px solid transparent; transition: all 0.2s;
+    background: none; border-top: none; border-left: none; border-right: none;
+    font-family: 'DM Mono', monospace;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .page { display: none; padding: 2rem; max-width: 1100px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* ---- DASHBOARD ---- */
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .dash-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 2px; padding: 1.5rem;
+  }
+  .card-title {
+    font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 1rem;
+  }
+  .big-number {
+    font-family: 'Cormorant Garamond', serif; font-size: 3rem;
+    font-weight: 300; line-height: 1; color: var(--accent);
+  }
+  .big-number.ivyy-color { color: var(--ivyy); }
+  .stat-label { color: var(--text-muted); font-size: 11px; margin-top: 0.3rem; }
+
+  /* TIMER */
+  .timer-card { grid-column: span 2; }
+  .timer-display {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 5rem; font-weight: 300; text-align: center;
+    letter-spacing: 0.05em; color: var(--text);
+    margin: 1rem 0; line-height: 1;
+  }
+  .timer-progress-wrap { background: var(--bg); border-radius: 2px; height: 6px; margin: 1rem 0; overflow: hidden; }
+  .timer-progress { height: 100%; background: var(--accent); border-radius: 2px; transition: width 1s linear; }
+  .timer-controls { display: flex; gap: 1rem; justify-content: center; margin-top: 1rem; }
+  .timer-status { text-align: center; color: var(--text-muted); font-size: 11px; letter-spacing: 0.1em; margin-top: 0.5rem; }
+  .timer-done { color: var(--success); }
+
+  /* PARTNER STATUS */
+  .partner-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+  .partner-avatar {
+    width: 36px; height: 36px; border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 500; text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .avatar-ayot { background: rgba(201,168,76,0.15); color: var(--ayot); border: 1px solid rgba(201,168,76,0.3); }
+  .avatar-ivyy { background: rgba(160,124,197,0.15); color: var(--ivyy); border: 1px solid rgba(160,124,197,0.3); }
+  .partner-info { flex: 1; }
+  .partner-name { font-size: 12px; font-weight: 500; margin-bottom: 0.3rem; }
+  .partner-prog-wrap { background: var(--bg); border-radius: 2px; height: 4px; overflow: hidden; }
+  .partner-prog { height: 100%; border-radius: 2px; }
+  .prog-ayot { background: var(--ayot); }
+  .prog-ivyy { background: var(--ivyy); }
+  .partner-time { font-size: 11px; color: var(--text-muted); margin-top: 0.3rem; }
+
+  /* LEADERBOARD */
+  .leader-row {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0.75rem 0; border-bottom: 1px solid var(--dim-border, #1a1a1f);
+  }
+  .leader-row:last-child { border-bottom: none; }
+  .leader-rank { font-size: 11px; color: var(--text-dim); width: 20px; }
+  .leader-name { flex: 1; font-size: 12px; }
+  .leader-pts { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; font-weight: 300; }
+  .leader-streak { font-size: 11px; color: var(--text-muted); margin-left: 0.5rem; }
+  .streak-fire { color: var(--accent); }
+
+  /* CURRENT BOOK */
+  .book-progress-row { display: flex; gap: 1rem; align-items: flex-start; }
+  .book-cover-sm {
+    width: 60px; height: 90px; object-fit: cover; border-radius: 2px;
+    border: 1px solid var(--border); flex-shrink: 0; background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim); font-size: 10px;
+  }
+  .book-cover-sm img { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; }
+  .book-meta { flex: 1; }
+  .book-title-sm { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; color: var(--text); margin-bottom: 0.25rem; }
+  .book-author-sm { font-size: 11px; color: var(--text-muted); margin-bottom: 0.75rem; }
+  .page-inputs { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .page-input-group label { font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 0.3rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  .page-input {
+    width: 80px; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); padding: 0.5rem; font-family: 'DM Mono', monospace;
+    font-size: 12px; border-radius: 2px; outline: none;
+  }
+  .page-input:focus { border-color: var(--accent); }
+
+  /* ---- GALLERY ---- */
+  .gallery-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+  .gallery-header h2 { font-family: 'Cormorant Garamond', serif; font-size: 1.8rem; font-weight: 300; color: var(--accent); }
+  .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.5rem; }
+  .book-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 2px; overflow: hidden; cursor: pointer;
+    transition: all 0.2s; position: relative;
+  }
+  .book-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .book-card-cover {
+    width: 100%; height: 260px; object-fit: cover; background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim); font-size: 12px;
+  }
+  .book-card-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .book-card-info { padding: 1rem; }
+  .book-card-title { font-family: 'Cormorant Garamond', serif; font-size: 1rem; margin-bottom: 0.3rem; }
+  .book-card-date { font-size: 10px; color: var(--text-muted); margin-bottom: 0.5rem; }
+  .stars { color: var(--accent); font-size: 12px; }
+  .empty-gallery { text-align: center; padding: 4rem; color: var(--text-muted); grid-column: 1/-1; }
+  .empty-gallery p { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 300; color: var(--text-dim); }
+
+  /* ADD BOOK MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    z-index: 1000; align-items: center; justify-content: center; padding: 1rem;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 2px; padding: 2rem; max-width: 520px; width: 100%;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 300; color: var(--accent); margin-bottom: 1.5rem; }
+  .form-group { margin-bottom: 1.2rem; }
+  .form-group label { display: block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem; }
+  .form-group input, .form-group textarea, .form-group select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); padding: 0.7rem 1rem; font-family: 'DM Mono', monospace;
+    font-size: 12px; border-radius: 2px; outline: none; transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .star-picker { display: flex; gap: 0.5rem; }
+  .star-opt { font-size: 1.5rem; cursor: pointer; color: var(--text-dim); transition: color 0.15s; }
+  .star-opt.on { color: var(--accent); }
+  .modal-btns { display: flex; gap: 1rem; margin-top: 1.5rem; }
+  .cover-preview { width: 100%; height: 160px; object-fit: cover; border-radius: 2px; border: 1px solid var(--border); margin-top: 0.5rem; display: none; }
+  .cover-placeholder {
+    width: 100%; height: 100px; background: var(--bg); border: 1px dashed var(--border);
+    border-radius: 2px; display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim); font-size: 11px; margin-top: 0.5rem; cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .cover-placeholder:hover { border-color: var(--accent); }
+
+  /* BOOK DETAIL MODAL */
+  .book-detail-cover { width: 100%; max-height: 300px; object-fit: cover; border-radius: 2px; margin-bottom: 1.5rem; }
+  .book-detail-title { font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-weight: 300; margin-bottom: 0.3rem; }
+  .book-detail-meta { color: var(--text-muted); font-size: 11px; margin-bottom: 1rem; }
+  .book-detail-review { color: var(--text); line-height: 1.8; font-size: 12px; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+  /* SETTINGS */
+  .settings-section { margin-bottom: 2rem; }
+  .settings-section h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; font-weight: 300; color: var(--accent); margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+
+  /* NOTIFICATION */
+  .toast {
+    position: fixed; bottom: 2rem; right: 2rem; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 2px; padding: 1rem 1.5rem;
+    font-size: 12px; z-index: 9999; transform: translateY(10px); opacity: 0;
+    transition: all 0.3s; pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: var(--success); color: var(--success); }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+
+  /* MISC */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+  .text-muted { color: var(--text-muted); }
+  .text-accent { color: var(--accent); }
+  .mt-1 { margin-top: 0.5rem; }
+  .mt-2 { margin-top: 1rem; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .delete-btn { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 14px; transition: color 0.2s; padding: 0.2rem; }
+  .delete-btn:hover { color: var(--danger); }
+
+  @media (max-width: 700px) {
+    .dash-grid { grid-template-columns: 1fr; }
+    .dash-grid-3 { grid-template-columns: 1fr 1fr; }
+    .timer-card { grid-column: span 1; }
+    .timer-display { font-size: 3.5rem; }
+    .topbar { padding: 1rem; }
+    .page { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="setup-box">
+    <h1>ReadTogether</h1>
+    <p>First time setup. Enter your JSONBin.io credentials to sync data between you and your partner. You only need to do this once.</p>
+    <label>JSONBin Master Key (X-Master-Key)</label>
+    <input type="password" id="setup-key" placeholder="$2a$10$..." />
+    <label>Bin ID</label>
+    <input type="text" id="setup-bin" placeholder="64abc123..." />
+    <p style="margin-bottom:1rem;">Don't have a bin yet? <a href="https://jsonbin.io" target="_blank" style="color:var(--accent);">Create one at jsonbin.io</a> — create a free account, make a new bin with <code style="color:var(--accent);">{}</code> as content, and paste the key + bin ID above.</p>
+    <button class="btn" onclick="saveSetup()">Save & Continue</button>
+  </div>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">ReadTogether</div>
+    <div class="login-tagline">your shared reading space</div>
+    <div class="user-select">
+      <button class="user-btn" id="btn-ayot" onclick="selectUser('ayot')">ayot</button>
+      <button class="user-btn" id="btn-ivyy" onclick="selectUser('ivyy')">ivyy</button>
+    </div>
+    <input type="password" id="login-pass" placeholder="password" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:0.75rem 1rem;font-family:'DM Mono',monospace;font-size:13px;border-radius:2px;outline:none;width:100%;margin-bottom:1rem;" onkeydown="if(event.key==='Enter')doLogin()" />
+    <button class="btn" onclick="doLogin()">Enter</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo">ReadTogether</div>
+    <div class="topbar-user">
+      <span class="user-badge" id="topbar-badge"></span>
+      <button class="btn-outline btn-sm" onclick="logout()">logout</button>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('gallery')">Gallery</button>
+    <button class="nav-tab" onclick="showPage('settings')">Settings</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="dash-grid" style="margin-top:1.5rem;">
+      <!-- TIMER -->
+      <div class="card timer-card">
+        <div class="card-title">Today's Reading Session</div>
+        <div class="timer-display" id="timer-display">1:30:00</div>
+        <div class="timer-progress-wrap">
+          <div class="timer-progress" id="timer-bar" style="width:0%"></div>
+        </div>
+        <div class="timer-status" id="timer-status">Ready to start your session</div>
+        <div class="timer-controls">
+          <button class="btn btn-sm" id="timer-btn" onclick="toggleTimer()" style="width:120px;">Start</button>
+          <button class="btn-outline btn-sm" onclick="resetTimer()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <!-- LEADERBOARD -->
+      <div class="card">
+        <div class="card-title">Leaderboard</div>
+        <div id="leaderboard-rows"></div>
+      </div>
+      <!-- PARTNER STATUS -->
+      <div class="card">
+        <div class="card-title">Today's Progress</div>
+        <div id="partner-status"></div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <!-- CURRENT BOOK -->
+      <div class="card" style="grid-column:span 2;">
+        <div class="flex-between" style="margin-bottom:1rem;">
+          <div class="card-title" style="margin-bottom:0;">Current Book</div>
+          <button class="btn-outline btn-sm" onclick="openCurrentBookModal()">Edit</button>
+        </div>
+        <div id="current-book-display"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GALLERY -->
+  <div class="page" id="page-gallery">
+    <div class="gallery-header">
+      <h2>Books We've Read</h2>
+      <button class="btn btn-sm" onclick="openAddBook()">+ Add Book</button>
+    </div>
+    <div class="books-grid" id="books-grid"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="page-settings">
+    <div class="settings-section">
+      <h3>Account</h3>
+      <div class="form-group">
+        <label>Change Password</label>
+        <input type="password" id="new-pass" placeholder="new password" />
+      </div>
+      <button class="btn btn-sm" onclick="changePassword()">Update Password</button>
+    </div>
+    <div class="settings-section">
+      <h3>JSONBin Config</h3>
+      <div class="form-group">
+        <label>Master Key</label>
+        <input type="password" id="cfg-key" />
+      </div>
+      <div class="form-group">
+        <label>Bin ID</label>
+        <input type="text" id="cfg-bin" />
+      </div>
+      <button class="btn btn-sm" onclick="updateConfig()">Update Config</button>
+      <button class="btn-outline btn-sm" style="margin-left:0.5rem;" onclick="syncNow()">Force Sync</button>
+    </div>
+    <div class="settings-section">
+      <h3>Points Info</h3>
+      <p class="text-muted" style="line-height:1.9;font-size:12px;">
+        ✦ Complete 90 min session → <span class="text-accent">+10 points base</span><br>
+        ✦ Streak multiplier → <span class="text-accent">×(1 + streak×0.1)</span><br>
+        ✦ Miss a day → <span style="color:var(--danger);">lose streak + 5 points</span><br>
+        ✦ Streaks reset at midnight if session not completed
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ADD BOOK MODAL -->
+<div class="modal-overlay" id="modal-add-book">
+  <div class="modal">
+    <h3>Add a Book</h3>
+    <div class="form-group">
+      <label>Title</label>
+      <input type="text" id="ab-title" placeholder="Book title" />
+    </div>
+    <div class="form-group">
+      <label>Author</label>
+      <input type="text" id="ab-author" placeholder="Author name" />
+    </div>
+    <div class="form-group">
+      <label>Date Finished</label>
+      <input type="date" id="ab-date" />
+    </div>
+    <div class="form-group">
+      <label>Rating</label>
+      <div class="star-picker" id="star-picker">
+        <span class="star-opt" onclick="setStar(1)">★</span>
+        <span class="star-opt" onclick="setStar(2)">★</span>
+        <span class="star-opt" onclick="setStar(3)">★</span>
+        <span class="star-opt" onclick="setStar(4)">★</span>
+        <span class="star-opt" onclick="setStar(5)">★</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Review / Notes</label>
+      <textarea id="ab-review" placeholder="What did you think?"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Cover Image</label>
+      <div class="cover-placeholder" onclick="document.getElementById('ab-cover-input').click()">click to upload cover</div>
+      <input type="file" id="ab-cover-input" accept="image/*" style="display:none" onchange="previewCover(this)" />
+      <img id="ab-cover-preview" class="cover-preview" />
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-sm" onclick="saveBook()">Save Book</button>
+      <button class="btn-outline btn-sm" onclick="closeModal('modal-add-book')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK DETAIL MODAL -->
+<div class="modal-overlay" id="modal-book-detail">
+  <div class="modal">
+    <div id="book-detail-content"></div>
+    <div class="modal-btns">
+      <button class="btn-outline btn-sm" onclick="closeModal('modal-book-detail')">Close</button>
+      <button class="btn btn-sm btn-danger" id="book-detail-delete" onclick="">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- CURRENT BOOK MODAL -->
+<div class="modal-overlay" id="modal-current-book">
+  <div class="modal">
+    <h3>Current Book</h3>
+    <div class="form-group">
+      <label>Title</label>
+      <input type="text" id="cb-title" placeholder="Book title" />
+    </div>
+    <div class="form-group">
+      <label>Author</label>
+      <input type="text" id="cb-author" placeholder="Author name" />
+    </div>
+    <div class="form-group">
+      <label>Total Pages</label>
+      <input type="number" id="cb-total" placeholder="e.g. 320" />
+    </div>
+    <div class="form-group">
+      <label>Cover Image</label>
+      <div class="cover-placeholder" onclick="document.getElementById('cb-cover-input').click()">click to upload cover</div>
+      <input type="file" id="cb-cover-input" accept="image/*" style="display:none" onchange="previewCBCover(this)" />
+      <img id="cb-cover-preview" class="cover-preview" />
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-sm" onclick="saveCurrentBook()">Save</button>
+      <button class="btn-outline btn-sm" onclick="closeModal('modal-current-book')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- CONSTANTS ----
+const PASSWORDS = { ayot: 'ayot123', ivyy: 'ivyy123' };
+const SESSION_GOAL = 90 * 60; // 90 mins in seconds
+const POINTS_PER_SESSION = 10;
+const POINTS_PENALTY = 5;
+const SYNC_INTERVAL = 30000; // 30s
+
+// ---- STATE ----
+let cfg = {};
+let db = {};
+let currentUser = null;
+let selectedUser = null;
+let timerInterval = null;
+let timerRunning = false;
+let syncTimer = null;
+let pendingPasswords = {};
+
+// ---- INIT ----
+window.onload = () => {
+  cfg = JSON.parse(localStorage.getItem('rt_cfg') || '{}');
+  pendingPasswords = JSON.parse(localStorage.getItem('rt_passwords') || JSON.stringify({ ayot: 'ayot123', ivyy: 'ivyy123' }));
+  if (!cfg.key || !cfg.bin) {
+    show('setup-screen');
+  } else {
+    show('login-screen');
+    loadDB();
+  }
+};
+
+function show(id) {
+  ['setup-screen','login-screen','app'].forEach(s => {
+    document.getElementById(s).style.display = s === id ? 'flex' : 'none';
+  });
+  if (id === 'app') document.getElementById('app').style.display = 'block';
+}
+
+// ---- SETUP ----
+function saveSetup() {
+  const key = document.getElementById('setup-key').value.trim();
+  const bin = document.getElementById('setup-bin').value.trim();
+  if (!key || !bin) return toast('Please fill in both fields', 'error');
+  cfg = { key, bin };
+  localStorage.setItem('rt_cfg', JSON.stringify(cfg));
+  show('login-screen');
+  loadDB();
+}
+
+// ---- DB / JSONBIN ----
+async function loadDB() {
+  try {
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${cfg.bin}/latest`, {
+      headers: { 'X-Master-Key': cfg.key }
+    });
+    const json = await res.json();
+    db = json.record || {};
+    ensureDB();
+    checkDailyReset();
+  } catch(e) {
+    db = {};
+    ensureDB();
+    toast('Could not load from JSONBin — working offline', 'error');
+  }
+}
+
+function ensureDB() {
+  if (!db.users) db.users = {
+    ayot: { points: 0, streak: 0, lastSessionDate: null, todaySeconds: 0, timerRunning: false },
+    ivyy: { points: 0, streak: 0, lastSessionDate: null, todaySeconds: 0, timerRunning: false }
+  };
+  if (!db.books) db.books = [];
+  if (!db.currentBook) db.currentBook = { title:'', author:'', totalPages:0, cover:'', progress:{ ayot:0, ivyy:0 } };
+}
+
+async function saveDB() {
+  try {
+    await fetch(`https://api.jsonbin.io/v3/b/${cfg.bin}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': cfg.key },
+      body: JSON.stringify(db)
+    });
+  } catch(e) { /* silent */ }
+}
+
+function checkDailyReset() {
+  const today = todayStr();
+  ['ayot','ivyy'].forEach(u => {
+    const ud = db.users[u];
+    if (ud.lastSessionDate && ud.lastSessionDate !== today) {
+      const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+      const yStr = yesterday.toISOString().slice(0,10);
+      if (ud.lastSessionDate !== yStr || ud.todaySeconds < SESSION_GOAL) {
+        // missed
+        ud.streak = 0;
+        ud.points = Math.max(0, ud.points - POINTS_PENALTY);
+      }
+      ud.todaySeconds = 0;
+      ud.timerRunning = false;
+      ud.lastSessionDate = today;
+    } else if (!ud.lastSessionDate) {
+      ud.lastSessionDate = today;
+    }
+  });
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+// ---- AUTH ----
+function selectUser(u) {
+  selectedUser = u;
+  document.getElementById('btn-ayot').className = 'user-btn' + (u==='ayot' ? ' selected-ayot' : '');
+  document.getElementById('btn-ivyy').className = 'user-btn' + (u==='ivyy' ? ' selected-ivyy' : '');
+  document.getElementById('login-error').textContent = '';
+}
+
+function doLogin() {
+  if (!selectedUser) return document.getElementById('login-error').textContent = 'Select a user first';
+  const pass = document.getElementById('login-pass').value;
+  const passwords = JSON.parse(localStorage.getItem('rt_passwords') || JSON.stringify({ ayot: 'ayot123', ivyy: 'ivyy123' }));
+  if (pass !== passwords[selectedUser]) {
+    document.getElementById('login-error').textContent = 'Wrong password';
+    return;
+  }
+  currentUser = selectedUser;
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-error').textContent = '';
+  enterApp();
+}
+
+function logout() {
+  stopTimer();
+  currentUser = null;
+  selectedUser = null;
+  document.getElementById('btn-ayot').className = 'user-btn';
+  document.getElementById('btn-ivyy').className = 'user-btn';
+  if (syncTimer) clearInterval(syncTimer);
+  show('login-screen');
+}
+
+// ---- APP ENTRY ----
+function enterApp() {
+  show('app');
+  const badge = document.getElementById('topbar-badge');
+  badge.textContent = currentUser;
+  badge.className = 'user-badge badge-' + currentUser;
+
+  // Load settings fields
+  document.getElementById('cfg-key').value = cfg.key || '';
+  document.getElementById('cfg-bin').value = cfg.bin || '';
+
+  renderDashboard();
+  renderGallery();
+
+  // Start periodic sync
+  if (syncTimer) clearInterval(syncTimer);
+  syncTimer = setInterval(async () => {
+    await loadDB();
+    renderDashboard();
+  }, SYNC_INTERVAL);
+
+  // Resume timer if it was running
+  const ud = db.users[currentUser];
+  if (ud.timerRunning && ud.todaySeconds < SESSION_GOAL) {
+    startTimer();
+  }
+}
+
+// ---- PAGES ----
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  event.target.classList.add('active');
+  if (p === 'gallery') renderGallery();
+}
+
+// ---- TIMER ----
+function toggleTimer() {
+  if (timerRunning) pauseTimer();
+  else startTimer();
+}
+
+function startTimer() {
+  const ud = db.users[currentUser];
+  if (ud.todaySeconds >= SESSION_GOAL) return;
+  timerRunning = true;
+  ud.timerRunning = true;
+  document.getElementById('timer-btn').textContent = 'Pause';
+  timerInterval = setInterval(async () => {
+    ud.todaySeconds++;
+    if (ud.todaySeconds >= SESSION_GOAL) {
+      ud.todaySeconds = SESSION_GOAL;
+      completeSession();
+    }
+    updateTimerUI();
+    if (ud.todaySeconds % 30 === 0) {
+      await saveDB();
+    }
+  }, 1000);
+}
+
+function pauseTimer() {
+  timerRunning = false;
+  db.users[currentUser].timerRunning = false;
+  clearInterval(timerInterval);
+  document.getElementById('timer-btn').textContent = 'Resume';
+  document.getElementById('timer-status').textContent = 'Session paused';
+  saveDB();
+}
+
+function stopTimer() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+}
+
+function resetTimer() {
+  if (timerRunning) pauseTimer();
+  const ud = db.users[currentUser];
+  if (ud.todaySeconds >= SESSION_GOAL) return toast('Session already complete!', 'success');
+  ud.todaySeconds = 0;
+  updateTimerUI();
+  document.getElementById('timer-btn').textContent = 'Start';
+  document.getElementById('timer-status').textContent = 'Ready to start your session';
+  saveDB();
+}
+
+function completeSession() {
+  stopTimer();
+  const ud = db.users[currentUser];
+  ud.timerRunning = false;
+  const mult = 1 + ud.streak * 0.1;
+  const earned = Math.round(POINTS_PER_SESSION * mult);
+  ud.points += earned;
+  ud.streak++;
+  ud.lastSessionDate = todayStr();
+  document.getElementById('timer-btn').textContent = 'Done ✓';
+  document.getElementById('timer-btn').disabled = true;
+  document.getElementById('timer-status').className = 'timer-status timer-done';
+  document.getElementById('timer-status').textContent = `Session complete! +${earned} points (×${mult.toFixed(1)} streak bonus)`;
+  toast(`Session complete! +${earned} points`, 'success');
+  renderDashboard();
+  saveDB();
+}
+
+function updateTimerUI() {
+  const ud = db.users[currentUser];
+  const rem = Math.max(0, SESSION_GOAL - ud.todaySeconds);
+  const h = Math.floor(rem / 3600);
+  const m = Math.floor((rem % 3600) / 60);
+  const s = rem % 60;
+  document.getElementById('timer-display').textContent =
+    `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const pct = (ud.todaySeconds / SESSION_GOAL) * 100;
+  document.getElementById('timer-bar').style.width = pct + '%';
+  if (timerRunning) {
+    document.getElementById('timer-status').textContent = 'Session in progress...';
+    document.getElementById('timer-status').className = 'timer-status';
+  }
+  renderPartnerStatus();
+}
+
+// ---- DASHBOARD ----
+function renderDashboard() {
+  updateTimerUI();
+  renderLeaderboard();
+  renderPartnerStatus();
+  renderCurrentBook();
+
+  // Restore timer display state
+  const ud = db.users[currentUser];
+  if (ud.todaySeconds >= SESSION_GOAL) {
+    document.getElementById('timer-btn').textContent = 'Done ✓';
+    document.getElementById('timer-btn').disabled = true;
+    document.getElementById('timer-status').className = 'timer-status timer-done';
+    document.getElementById('timer-status').textContent = 'Session complete for today!';
+  } else if (timerRunning) {
+    document.getElementById('timer-btn').textContent = 'Pause';
+    document.getElementById('timer-btn').disabled = false;
+  } else {
+    document.getElementById('timer-btn').textContent = ud.todaySeconds > 0 ? 'Resume' : 'Start';
+    document.getElementById('timer-btn').disabled = false;
+  }
+}
+
+function renderLeaderboard() {
+  const users = [
+    { name: 'ayot', ...db.users.ayot },
+    { name: 'ivyy', ...db.users.ivyy }
+  ].sort((a,b) => b.points - a.points);
+  document.getElementById('leaderboard-rows').innerHTML = users.map((u,i) => `
+    <div class="leader-row">
+      <div class="leader-rank">${i+1}</div>
+      <div class="partner-avatar avatar-${u.name}">${u.name[0].toUpperCase()}</div>
+      <div class="leader-name" style="color:var(--${u.name})">${u.name}</div>
+      <div class="leader-pts" style="color:var(--${u.name})">${u.points}</div>
+      <div class="leader-streak"><span class="streak-fire">🔥</span>${u.streak}</div>
+    </div>
+  `).join('');
+}
+
+function renderPartnerStatus() {
+  const partner = currentUser === 'ayot' ? 'ivyy' : 'ayot';
+  const me = db.users[currentUser];
+  const them = db.users[partner];
+  const myPct = Math.min(100, (me.todaySeconds / SESSION_GOAL) * 100).toFixed(0);
+  const theirPct = Math.min(100, (them.todaySeconds / SESSION_GOAL) * 100).toFixed(0);
+  const fmt = (s) => {
+    const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+    if (h > 0) return `${h}h ${m}m`;
+    return `${m}m ${sec}s`;
+  };
+  document.getElementById('partner-status').innerHTML = `
+    <div class="partner-row">
+      <div class="partner-avatar avatar-${currentUser}">${currentUser[0].toUpperCase()}</div>
+      <div class="partner-info">
+        <div class="partner-name" style="color:var(--${currentUser})">${currentUser} (you)</div>
+        <div class="partner-prog-wrap"><div class="partner-prog prog-${currentUser}" style="width:${myPct}%"></div></div>
+        <div class="partner-time">${fmt(me.todaySeconds)} / 90m — ${myPct}%${me.todaySeconds >= SESSION_GOAL ? ' ✓' : ''}</div>
+      </div>
+    </div>
+    <div class="partner-row">
+      <div class="partner-avatar avatar-${partner}">${partner[0].toUpperCase()}</div>
+      <div class="partner-info">
+        <div class="partner-name" style="color:var(--${partner})">${partner}</div>
+        <div class="partner-prog-wrap"><div class="partner-prog prog-${partner}" style="width:${theirPct}%"></div></div>
+        <div class="partner-time">${fmt(them.todaySeconds)} / 90m — ${theirPct}%${them.todaySeconds >= SESSION_GOAL ? ' ✓' : ''}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCurrentBook() {
+  const cb = db.currentBook;
+  const me = db.users[currentUser];
+  const partner = currentUser === 'ayot' ? 'ivyy' : 'ayot';
+  const them = db.users[partner];
+  if (!cb.title) {
+    document.getElementById('current-book-display').innerHTML = `<p class="text-muted">No current book set. Click Edit to add one.</p>`;
+    return;
+  }
+  document.getElementById('current-book-display').innerHTML = `
+    <div class="book-progress-row">
+      <div class="book-cover-sm">
+        ${cb.cover ? `<img src="${cb.cover}" alt="cover"/>` : 'No cover'}
+      </div>
+      <div class="book-meta">
+        <div class="book-title-sm">${cb.title}</div>
+        <div class="book-author-sm">${cb.author || ''}</div>
+        <div class="page-inputs">
+          <div class="page-input-group">
+            <label>Your page</label>
+            <input class="page-input" type="number" id="my-page" value="${cb.progress?.[currentUser] || 0}"
+              onchange="updateMyPage(this.value)" min="0" max="${cb.totalPages||9999}"/>
+          </div>
+          <div class="page-input-group">
+            <label>${partner}'s page</label>
+            <input class="page-input" type="number" value="${cb.progress?.[partner] || 0}" readonly style="opacity:0.5;cursor:not-allowed;"/>
+          </div>
+          ${cb.totalPages ? `<div class="page-input-group"><label>Total pages</label><input class="page-input" type="number" value="${cb.totalPages}" readonly style="opacity:0.5;cursor:not-allowed;"/></div>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function updateMyPage(val) {
+  if (!db.currentBook.progress) db.currentBook.progress = { ayot: 0, ivyy: 0 };
+  db.currentBook.progress[currentUser] = parseInt(val) || 0;
+  await saveDB();
+  toast('Page updated', 'success');
+}
+
+// ---- GALLERY ----
+function renderGallery() {
+  const grid = document.getElementById('books-grid');
+  if (!db.books || db.books.length === 0) {
+    grid.innerHTML = `<div class="empty-gallery"><p>No books yet.</p><span class="text-muted" style="font-size:12px;">Add your first finished book above.</span></div>`;
+    return;
+  }
+  grid.innerHTML = db.books.map((b,i) => `
+    <div class="book-card" onclick="openBookDetail(${i})">
+      <div class="book-card-cover">
+        ${b.cover ? `<img src="${b.cover}" alt="${b.title}"/>` : 'No cover'}
+      </div>
+      <div class="book-card-info">
+        <div class="book-card-title">${b.title}</div>
+        <div class="book-card-date">${b.author || ''} ${b.date ? '· ' + b.date : ''}</div>
+        <div class="stars">${'★'.repeat(b.rating || 0)}${'☆'.repeat(5-(b.rating||0))}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ---- MODALS ----
+let currentStar = 0;
+function openAddBook() {
+  currentStar = 0;
+  document.getElementById('ab-title').value = '';
+  document.getElementById('ab-author').value = '';
+  document.getElementById('ab-date').value = '';
+  document.getElementById('ab-review').value = '';
+  document.getElementById('ab-cover-preview').style.display = 'none';
+  document.querySelectorAll('.star-opt').forEach(s => s.classList.remove('on'));
+  document.getElementById('modal-add-book').classList.add('open');
+}
+
+function setStar(n) {
+  currentStar = n;
+  document.querySelectorAll('.star-opt').forEach((s,i) => {
+    s.classList.toggle('on', i < n);
+  });
+}
+
+function previewCover(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('ab-cover-preview');
+    img.src = e.target.result;
+    img.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveBook() {
+  const title = document.getElementById('ab-title').value.trim();
+  if (!title) return toast('Title required', 'error');
+  const cover = document.getElementById('ab-cover-preview').src || '';
+  const book = {
+    title,
+    author: document.getElementById('ab-author').value.trim(),
+    date: document.getElementById('ab-date').value,
+    rating: currentStar,
+    review: document.getElementById('ab-review').value.trim(),
+    cover: cover.startsWith('data:') ? cover : '',
+    addedBy: currentUser
+  };
+  db.books.push(book);
+  await saveDB();
+  closeModal('modal-add-book');
+  renderGallery();
+  toast('Book added!', 'success');
+}
+
+function openBookDetail(i) {
+  const b = db.books[i];
+  document.getElementById('book-detail-content').innerHTML = `
+    ${b.cover ? `<img src="${b.cover}" class="book-detail-cover" alt="${b.title}"/>` : ''}
+    <div class="book-detail-title">${b.title}</div>
+    <div class="book-detail-meta">by ${b.author || 'Unknown'} ${b.date ? '· finished ' + b.date : ''} · added by ${b.addedBy || '?'}</div>
+    <div class="stars" style="font-size:1.2rem;">${'★'.repeat(b.rating||0)}${'☆'.repeat(5-(b.rating||0))}</div>
+    ${b.review ? `<div class="book-detail-review">${b.review}</div>` : ''}
+  `;
+  document.getElementById('book-detail-delete').onclick = () => deleteBook(i);
+  document.getElementById('modal-book-detail').classList.add('open');
+}
+
+async function deleteBook(i) {
+  db.books.splice(i, 1);
+  await saveDB();
+  closeModal('modal-book-detail');
+  renderGallery();
+  toast('Book removed', 'success');
+}
+
+function openCurrentBookModal() {
+  const cb = db.currentBook;
+  document.getElementById('cb-title').value = cb.title || '';
+  document.getElementById('cb-author').value = cb.author || '';
+  document.getElementById('cb-total').value = cb.totalPages || '';
+  const prev = document.getElementById('cb-cover-preview');
+  if (cb.cover) { prev.src = cb.cover; prev.style.display = 'block'; }
+  else prev.style.display = 'none';
+  document.getElementById('modal-current-book').classList.add('open');
+}
+
+function previewCBCover(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('cb-cover-preview');
+    img.src = e.target.result;
+    img.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveCurrentBook() {
+  const prev = document.getElementById('cb-cover-preview');
+  db.currentBook = {
+    title: document.getElementById('cb-title').value.trim(),
+    author: document.getElementById('cb-author').value.trim(),
+    totalPages: parseInt(document.getElementById('cb-total').value) || 0,
+    cover: prev.style.display !== 'none' && prev.src.startsWith('data:') ? prev.src : (db.currentBook.cover || ''),
+    progress: db.currentBook.progress || { ayot: 0, ivyy: 0 }
+  };
+  await saveDB();
+  closeModal('modal-current-book');
+  renderCurrentBook();
+  toast('Current book updated!', 'success');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ---- SETTINGS ----
+async function changePassword() {
+  const np = document.getElementById('new-pass').value;
+  if (!np || np.length < 4) return toast('Password must be at least 4 chars', 'error');
+  const passwords = JSON.parse(localStorage.getItem('rt_passwords') || JSON.stringify({ ayot: 'ayot123', ivyy: 'ivyy123' }));
+  passwords[currentUser] = np;
+  localStorage.setItem('rt_passwords', JSON.stringify(passwords));
+  document.getElementById('new-pass').value = '';
+  toast('Password updated!', 'success');
+}
+
+function updateConfig() {
+  cfg.key = document.getElementById('cfg-key').value.trim();
+  cfg.bin = document.getElementById('cfg-bin').value.trim();
+  localStorage.setItem('rt_cfg', JSON.stringify(cfg));
+  toast('Config saved!', 'success');
+}
+
+async function syncNow() {
+  await loadDB();
+  renderDashboard();
+  renderGallery();
+  toast('Synced!', 'success');
+}
+
+// ---- TOAST ----
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (type ? ' ' + type : '');
+  setTimeout(() => { el.className = 'toast'; }, 3000);
+}
+</script>
+</body>
+</html>
