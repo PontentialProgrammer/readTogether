@@ -330,6 +330,34 @@
   .delete-btn { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 14px; transition: color 0.2s; padding: 0.2rem; }
   .delete-btn:hover { color: var(--danger); }
 
+  /* QUEUE */
+  .queue-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 2px; padding: 1rem 1.2rem; margin-bottom: 0.75rem;
+    display: flex; align-items: center; gap: 1rem;
+    transition: border-color 0.2s;
+  }
+  .queue-item:hover { border-color: var(--accent); }
+  .queue-cover {
+    width: 44px; height: 66px; object-fit: cover; border-radius: 2px;
+    border: 1px solid var(--border); flex-shrink: 0; background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim); font-size: 9px; text-align: center;
+  }
+  .queue-cover img { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; }
+  .queue-info { flex: 1; }
+  .queue-title { font-family: 'Cormorant Garamond', serif; font-size: 1.05rem; margin-bottom: 0.2rem; }
+  .queue-author { font-size: 11px; color: var(--text-muted); margin-bottom: 0.4rem; }
+  .queue-meta { font-size: 10px; color: var(--text-dim); }
+  .queue-actions { display: flex; gap: 0.5rem; align-items: center; flex-shrink: 0; }
+  .queue-number {
+    width: 28px; height: 28px; border-radius: 2px; background: var(--bg);
+    border: 1px solid var(--border); display: flex; align-items: center;
+    justify-content: center; font-size: 11px; color: var(--text-muted); flex-shrink: 0;
+  }
+  .empty-queue { text-align: center; padding: 4rem; color: var(--text-muted); }
+  .empty-queue p { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 300; color: var(--text-dim); }
+
   @media (max-width: 700px) {
     .dash-grid { grid-template-columns: 1fr; }
     .dash-grid-3 { grid-template-columns: 1fr 1fr; }
@@ -382,6 +410,7 @@
   </div>
   <div class="nav-tabs">
     <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('queue')">Up Next</button>
     <button class="nav-tab" onclick="showPage('gallery')">Gallery</button>
     <button class="nav-tab" onclick="showPage('settings')">Settings</button>
   </div>
@@ -417,16 +446,25 @@
       </div>
     </div>
 
-    <div class="dash-grid">
-      <!-- CURRENT BOOK -->
-      <div class="card" style="grid-column:span 2;">
+    <div style="margin-top:0;">
+      <!-- CURRENTLY READING -->
+      <div class="card">
         <div class="flex-between" style="margin-bottom:1rem;">
-          <div class="card-title" style="margin-bottom:0;">Current Book</div>
-          <button class="btn-outline btn-sm" onclick="openCurrentBookModal()">Edit</button>
+          <div class="card-title" style="margin-bottom:0;">Currently Reading</div>
+          <button class="btn btn-sm" onclick="openAddCurrentBook()">+ Add Book</button>
         </div>
-        <div id="current-book-display"></div>
+        <div id="current-books-display"></div>
       </div>
     </div>
+  </div>
+
+  <!-- QUEUE -->
+  <div class="page" id="page-queue">
+    <div class="gallery-header">
+      <h2>Up Next</h2>
+      <button class="btn btn-sm" onclick="openAddQueue()">+ Add to Queue</button>
+    </div>
+    <div id="queue-list"></div>
   </div>
 
   <!-- GALLERY -->
@@ -504,10 +542,9 @@
       <textarea id="ab-review" placeholder="What did you think?"></textarea>
     </div>
     <div class="form-group">
-      <label>Cover Image</label>
-      <div class="cover-placeholder" onclick="document.getElementById('ab-cover-input').click()">click to upload cover</div>
-      <input type="file" id="ab-cover-input" accept="image/*" style="display:none" onchange="previewCover(this)" />
-      <img id="ab-cover-preview" class="cover-preview" />
+      <label>Cover Image URL</label>
+      <input type="url" id="ab-cover-url" placeholder="https://..." oninput="previewCoverUrl('ab-cover-url','ab-cover-preview')" />
+      <img id="ab-cover-preview" class="cover-preview" style="display:none;margin-top:0.5rem;max-height:160px;border-radius:2px;border:1px solid var(--border);" />
     </div>
     <div class="modal-btns">
       <button class="btn btn-sm" onclick="saveBook()">Save Book</button>
@@ -544,14 +581,41 @@
       <input type="number" id="cb-total" placeholder="e.g. 320" />
     </div>
     <div class="form-group">
-      <label>Cover Image</label>
-      <div class="cover-placeholder" onclick="document.getElementById('cb-cover-input').click()">click to upload cover</div>
-      <input type="file" id="cb-cover-input" accept="image/*" style="display:none" onchange="previewCBCover(this)" />
-      <img id="cb-cover-preview" class="cover-preview" />
+      <label>Cover Image URL</label>
+      <input type="url" id="cb-cover-url" placeholder="https://..." oninput="previewCoverUrl('cb-cover-url','cb-cover-preview')" />
+      <img id="cb-cover-preview" class="cover-preview" style="display:none;margin-top:0.5rem;max-height:160px;border-radius:2px;border:1px solid var(--border);" />
     </div>
     <div class="modal-btns">
       <button class="btn btn-sm" onclick="saveCurrentBook()">Save</button>
       <button class="btn-outline btn-sm" onclick="closeModal('modal-current-book')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD QUEUE MODAL -->
+<div class="modal-overlay" id="modal-add-queue">
+  <div class="modal">
+    <h3>Add to Queue</h3>
+    <div class="form-group">
+      <label>Title</label>
+      <input type="text" id="aq-title" placeholder="Book title" />
+    </div>
+    <div class="form-group">
+      <label>Author</label>
+      <input type="text" id="aq-author" placeholder="Author name" />
+    </div>
+    <div class="form-group">
+      <label>Cover Image URL (optional)</label>
+      <input type="url" id="aq-cover-url" placeholder="https://..." oninput="previewCoverUrl('aq-cover-url','aq-cover-preview')" />
+      <img id="aq-cover-preview" class="cover-preview" style="display:none;margin-top:0.5rem;max-height:160px;border-radius:2px;border:1px solid var(--border);" />
+    </div>
+    <div class="form-group">
+      <label>Added by</label>
+      <input type="text" value="" id="aq-addedby" readonly style="opacity:0.5;cursor:not-allowed;" />
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-sm" onclick="saveQueue()">Add to Queue</button>
+      <button class="btn-outline btn-sm" onclick="closeModal('modal-add-queue')">Cancel</button>
     </div>
   </div>
 </div>
@@ -610,17 +674,25 @@ function saveSetup() {
 // ---- DB / JSONBIN ----
 async function loadDB() {
   try {
+    if (!cfg.key || !cfg.bin) return;
     const res = await fetch(`https://api.jsonbin.io/v3/b/${cfg.bin}/latest`, {
       headers: { 'X-Master-Key': cfg.key }
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      toast(`Load failed: ${err.message || res.status}`, 'error');
+      console.error('loadDB failed:', res.status, err);
+      if (!db || !db.users) { db = {}; ensureDB(); }
+      return;
+    }
     const json = await res.json();
     db = json.record || {};
     ensureDB();
     checkDailyReset();
   } catch(e) {
-    db = {};
-    ensureDB();
-    toast('Could not load from JSONBin — working offline', 'error');
+    console.error('loadDB error:', e);
+    if (!db || !db.users) { db = {}; ensureDB(); }
+    toast('Could not reach JSONBin: ' + e.message, 'error');
   }
 }
 
@@ -630,17 +702,33 @@ function ensureDB() {
     ivyy: { points: 0, streak: 0, lastSessionDate: null, todaySeconds: 0, timerRunning: false }
   };
   if (!db.books) db.books = [];
-  if (!db.currentBook) db.currentBook = { title:'', author:'', totalPages:0, cover:'', progress:{ ayot:0, ivyy:0 } };
+  if (!db.queue) db.queue = [];
+  if (!db.currentBooks) db.currentBooks = [];
+  // migrate old single currentBook
+  if (db.currentBook && db.currentBook.title) { db.currentBooks.push(db.currentBook); delete db.currentBook; }
 }
 
 async function saveDB() {
   try {
-    await fetch(`https://api.jsonbin.io/v3/b/${cfg.bin}`, {
+    if (!cfg.key || !cfg.bin) {
+      toast('No JSONBin config found — go to Settings', 'error');
+      return;
+    }
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${cfg.bin}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'X-Master-Key': cfg.key },
       body: JSON.stringify(db)
     });
-  } catch(e) { /* silent */ }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      const msg = err.message || res.status;
+      toast(`Sync failed: ${msg}`, 'error');
+      console.error('saveDB failed:', res.status, err);
+    }
+  } catch(e) {
+    toast('Sync error: ' + e.message, 'error');
+    console.error('saveDB error:', e);
+  }
 }
 
 function checkDailyReset() {
@@ -713,12 +801,14 @@ function enterApp() {
 
   renderDashboard();
   renderGallery();
+  renderQueue();
 
   // Start periodic sync
   if (syncTimer) clearInterval(syncTimer);
   syncTimer = setInterval(async () => {
     await loadDB();
     renderDashboard();
+    renderCurrentBooks();
   }, SYNC_INTERVAL);
 
   // Resume timer if it was running
@@ -729,12 +819,20 @@ function enterApp() {
 }
 
 // ---- PAGES ----
-function showPage(p) {
+function navigateTo(p) {
+  const pages = ['dashboard','queue','gallery','settings'];
   document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach((el, i) => {
+    el.classList.toggle('active', pages[i] === p);
+  });
   document.getElementById('page-' + p).classList.add('active');
-  event.target.classList.add('active');
+  if (p === 'dashboard') renderDashboard();
   if (p === 'gallery') renderGallery();
+  if (p === 'queue') renderQueue();
+}
+
+function showPage(p) {
+  navigateTo(p);
 }
 
 // ---- TIMER ----
@@ -827,7 +925,7 @@ function renderDashboard() {
   updateTimerUI();
   renderLeaderboard();
   renderPartnerStatus();
-  renderCurrentBook();
+  renderCurrentBooks();
 
   // Restore timer display state
   const ud = db.users[currentUser];
@@ -892,45 +990,136 @@ function renderPartnerStatus() {
   `;
 }
 
-function renderCurrentBook() {
-  const cb = db.currentBook;
-  const me = db.users[currentUser];
+function renderCurrentBooks() {
   const partner = currentUser === 'ayot' ? 'ivyy' : 'ayot';
-  const them = db.users[partner];
-  if (!cb.title) {
-    document.getElementById('current-book-display').innerHTML = `<p class="text-muted">No current book set. Click Edit to add one.</p>`;
+  const books = db.currentBooks || [];
+  const container = document.getElementById('current-books-display');
+  if (books.length === 0) {
+    container.innerHTML = '<p class="text-muted">No books being read yet. Click + Add Book to start one.</p>';
     return;
   }
-  document.getElementById('current-book-display').innerHTML = `
-    <div class="book-progress-row">
-      <div class="book-cover-sm">
-        ${cb.cover ? `<img src="${cb.cover}" alt="cover"/>` : 'No cover'}
-      </div>
-      <div class="book-meta">
-        <div class="book-title-sm">${cb.title}</div>
-        <div class="book-author-sm">${cb.author || ''}</div>
-        <div class="page-inputs">
-          <div class="page-input-group">
-            <label>Your page</label>
-            <input class="page-input" type="number" id="my-page" value="${cb.progress?.[currentUser] || 0}"
-              onchange="updateMyPage(this.value)" min="0" max="${cb.totalPages||9999}"/>
+  container.innerHTML = books.map((cb, idx) => {
+    const marks = cb.readMarks || { ayot:false, ivyy:false };
+    const iMarked = marks[currentUser];
+    const partnerMarked = marks[partner];
+    const bothMarked = marks.ayot && marks.ivyy;
+    const markBtn = iMarked
+      ? `<button class="btn-outline btn-sm" style="color:var(--success);border-color:var(--success);cursor:default;" disabled>✓ You finished</button>`
+      : `<button class="btn-outline btn-sm" onclick="markAsRead(${idx})" style="color:var(--accent);border-color:var(--accent);">Mark as Read</button>`;
+    const partnerStatus = partnerMarked
+      ? `<span style="color:var(--success);font-size:11px;">✓ ${partner} finished</span>`
+      : `<span style="color:var(--text-muted);font-size:11px;">⏳ ${partner} still reading</span>`;
+    return `
+      <div style="border:1px solid var(--border);border-radius:2px;padding:1rem;margin-bottom:1rem;background:var(--surface2);">
+        <div class="book-progress-row">
+          <div class="book-cover-sm">
+            ${cb.cover ? `<img src="${cb.cover}" alt="cover"/>` : 'No cover'}
           </div>
-          <div class="page-input-group">
-            <label>${partner}'s page</label>
-            <input class="page-input" type="number" value="${cb.progress?.[partner] || 0}" readonly style="opacity:0.5;cursor:not-allowed;"/>
+          <div class="book-meta">
+            <div class="flex-between" style="margin-bottom:0.25rem;">
+              <div class="book-title-sm">${cb.title}</div>
+              <button class="delete-btn" onclick="removeCurrentBook(${idx})" title="Remove">✕</button>
+            </div>
+            <div class="book-author-sm">${cb.author || ''}</div>
+            <div class="page-inputs" style="margin-bottom:0.75rem;">
+              <div class="page-input-group">
+                <label>Your page</label>
+                <input class="page-input" type="number" value="${cb.progress?.[currentUser] || 0}"
+                  onchange="updateBookPage(${idx}, this.value)" min="0" max="${cb.totalPages||9999}"/>
+              </div>
+              <div class="page-input-group">
+                <label>${partner}'s page</label>
+                <input class="page-input" type="number" value="${cb.progress?.[partner] || 0}" readonly style="opacity:0.5;cursor:not-allowed;"/>
+              </div>
+              ${cb.totalPages ? `<div class="page-input-group"><label>Total</label><input class="page-input" type="number" value="${cb.totalPages}" readonly style="opacity:0.5;cursor:not-allowed;"/></div>` : ''}
+            </div>
+            <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+              ${markBtn}
+              ${partnerStatus}
+            </div>
+            ${bothMarked ? `
+              <div style="margin-top:0.75rem;padding:0.6rem 0.75rem;background:rgba(74,153,102,0.1);border:1px solid rgba(74,153,102,0.3);border-radius:2px;display:flex;align-items:center;gap:0.75rem;">
+                <span style="color:var(--success);font-size:11px;">🎉 Both finished!</span>
+                <button class="btn btn-sm" onclick="promoteToGallery(${idx})">Add to Gallery</button>
+              </div>` : ''}
           </div>
-          ${cb.totalPages ? `<div class="page-input-group"><label>Total pages</label><input class="page-input" type="number" value="${cb.totalPages}" readonly style="opacity:0.5;cursor:not-allowed;"/></div>` : ''}
         </div>
       </div>
-    </div>
-  `;
+    `;
+  }).join('');
 }
 
-async function updateMyPage(val) {
-  if (!db.currentBook.progress) db.currentBook.progress = { ayot: 0, ivyy: 0 };
-  db.currentBook.progress[currentUser] = parseInt(val) || 0;
+async function markAsRead(idx) {
+  const cb = db.currentBooks[idx];
+  if (!cb.readMarks) cb.readMarks = { ayot:false, ivyy:false };
+  cb.readMarks[currentUser] = true;
+  const partner = currentUser === 'ayot' ? 'ivyy' : 'ayot';
+  const bothDone = cb.readMarks.ayot && cb.readMarks.ivyy;
+  await saveDB();
+  renderCurrentBooks();
+  if (bothDone) toast('🎉 Both finished! Add to gallery when ready.', 'success');
+  else toast(`Marked as read — waiting for ${partner}`, 'success');
+}
+
+function promoteToGallery(idx) {
+  const cb = db.currentBooks[idx];
+  currentStar = 0;
+  document.getElementById('ab-title').value = cb.title || '';
+  document.getElementById('ab-author').value = cb.author || '';
+  document.getElementById('ab-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('ab-review').value = '';
+  document.querySelectorAll('.star-opt').forEach(s => s.classList.remove('on'));
+  document.getElementById('ab-cover-url').value = cb.cover || '';
+  const prev = document.getElementById('ab-cover-preview');
+  if (cb.cover) { prev.src = cb.cover; prev.style.display = 'block'; }
+  else prev.style.display = 'none';
+  window._promotingFromIdx = idx;
+  document.getElementById('modal-add-book').classList.add('open');
+}
+
+async function updateBookPage(idx, val) {
+  if (!db.currentBooks[idx].progress) db.currentBooks[idx].progress = { ayot:0, ivyy:0 };
+  db.currentBooks[idx].progress[currentUser] = parseInt(val) || 0;
   await saveDB();
   toast('Page updated', 'success');
+}
+
+async function removeCurrentBook(idx) {
+  if (!confirm('Remove this book from currently reading?')) return;
+  db.currentBooks.splice(idx, 1);
+  await saveDB();
+  renderCurrentBooks();
+  toast('Book removed', 'success');
+}
+
+function openAddCurrentBook() {
+  document.getElementById('cb-title').value = '';
+  document.getElementById('cb-author').value = '';
+  document.getElementById('cb-total').value = '';
+  document.getElementById('cb-cover-url').value = '';
+  document.getElementById('cb-cover-preview').style.display = 'none';
+  window._editingCurrentIdx = null;
+  document.getElementById('modal-current-book').classList.add('open');
+}
+
+async function saveCurrentBook() {
+  const title = document.getElementById('cb-title').value.trim();
+  if (!title) return toast('Title required', 'error');
+  const cover = document.getElementById('cb-cover-url').value.trim();
+  const book = {
+    title,
+    author: document.getElementById('cb-author').value.trim(),
+    totalPages: parseInt(document.getElementById('cb-total').value) || 0,
+    cover,
+    progress: { ayot:0, ivyy:0 },
+    readMarks: { ayot:false, ivyy:false }
+  };
+  if (!Array.isArray(db.currentBooks)) db.currentBooks = [];
+  db.currentBooks.push(book);
+  await saveDB();
+  closeModal('modal-current-book');
+  renderCurrentBooks();
+  toast('Book added to currently reading!', 'success');
 }
 
 // ---- GALLERY ----
@@ -955,6 +1144,13 @@ function renderGallery() {
 }
 
 // ---- MODALS ----
+function previewCoverUrl(inputId, imgId) {
+  const url = document.getElementById(inputId).value.trim();
+  const img = document.getElementById(imgId);
+  if (url) { img.src = url; img.style.display = 'block'; }
+  else { img.src = ''; img.style.display = 'none'; }
+}
+
 let currentStar = 0;
 function openAddBook() {
   currentStar = 0;
@@ -962,6 +1158,7 @@ function openAddBook() {
   document.getElementById('ab-author').value = '';
   document.getElementById('ab-date').value = '';
   document.getElementById('ab-review').value = '';
+  document.getElementById('ab-cover-url').value = '';
   document.getElementById('ab-cover-preview').style.display = 'none';
   document.querySelectorAll('.star-opt').forEach(s => s.classList.remove('on'));
   document.getElementById('modal-add-book').classList.add('open');
@@ -974,36 +1171,32 @@ function setStar(n) {
   });
 }
 
-function previewCover(input) {
-  const file = input.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    const img = document.getElementById('ab-cover-preview');
-    img.src = e.target.result;
-    img.style.display = 'block';
-  };
-  reader.readAsDataURL(file);
-}
+
 
 async function saveBook() {
   const title = document.getElementById('ab-title').value.trim();
   if (!title) return toast('Title required', 'error');
-  const cover = document.getElementById('ab-cover-preview').src || '';
+  const cover = document.getElementById('ab-cover-url').value.trim();
   const book = {
     title,
     author: document.getElementById('ab-author').value.trim(),
     date: document.getElementById('ab-date').value,
     rating: currentStar,
     review: document.getElementById('ab-review').value.trim(),
-    cover: cover.startsWith('data:') ? cover : '',
+    cover,
     addedBy: currentUser
   };
   db.books.push(book);
+  // If promoted from currently reading, remove that entry
+  if (window._promotingFromIdx !== undefined && window._promotingFromIdx !== null) {
+    db.currentBooks.splice(window._promotingFromIdx, 1);
+    window._promotingFromIdx = null;
+  }
   await saveDB();
   closeModal('modal-add-book');
   renderGallery();
-  toast('Book added!', 'success');
+  renderCurrentBooks();
+  toast('Book added to gallery!', 'success');
 }
 
 function openBookDetail(i) {
@@ -1027,46 +1220,99 @@ async function deleteBook(i) {
   toast('Book removed', 'success');
 }
 
-function openCurrentBookModal() {
-  const cb = db.currentBook;
-  document.getElementById('cb-title').value = cb.title || '';
-  document.getElementById('cb-author').value = cb.author || '';
-  document.getElementById('cb-total').value = cb.totalPages || '';
-  const prev = document.getElementById('cb-cover-preview');
-  if (cb.cover) { prev.src = cb.cover; prev.style.display = 'block'; }
-  else prev.style.display = 'none';
-  document.getElementById('modal-current-book').classList.add('open');
-}
-
-function previewCBCover(input) {
-  const file = input.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    const img = document.getElementById('cb-cover-preview');
-    img.src = e.target.result;
-    img.style.display = 'block';
-  };
-  reader.readAsDataURL(file);
-}
-
-async function saveCurrentBook() {
-  const prev = document.getElementById('cb-cover-preview');
-  db.currentBook = {
-    title: document.getElementById('cb-title').value.trim(),
-    author: document.getElementById('cb-author').value.trim(),
-    totalPages: parseInt(document.getElementById('cb-total').value) || 0,
-    cover: prev.style.display !== 'none' && prev.src.startsWith('data:') ? prev.src : (db.currentBook.cover || ''),
-    progress: db.currentBook.progress || { ayot: 0, ivyy: 0 }
-  };
-  await saveDB();
-  closeModal('modal-current-book');
-  renderCurrentBook();
-  toast('Current book updated!', 'success');
-}
 
 function closeModal(id) {
   document.getElementById(id).classList.remove('open');
+  if (id === 'modal-add-book') { window._promotingFromIdx = null; }
+}
+
+// ---- QUEUE ----
+function renderQueue() {
+  const list = document.getElementById('queue-list');
+  if (!db.queue || db.queue.length === 0) {
+    list.innerHTML = `<div class="empty-queue"><p>Queue is empty.</p><span style="font-size:12px;">Add books you want to read next.</span></div>`;
+    return;
+  }
+  list.innerHTML = db.queue.map((b, i) => `
+    <div class="queue-item">
+      <div class="queue-number">${i + 1}</div>
+      <div class="queue-cover">
+        ${b.cover ? `<img src="${b.cover}" alt="${b.title}"/>` : 'No cover'}
+      </div>
+      <div class="queue-info">
+        <div class="queue-title">${b.title}</div>
+        <div class="queue-author">${b.author || 'Unknown author'}</div>
+        <div class="queue-meta">added by <span style="color:var(--${b.addedBy})">${b.addedBy}</span></div>
+      </div>
+      <div class="queue-actions">
+        ${i > 0 ? `<button class="btn-outline btn-sm" onclick="moveQueue(${i}, -1)" title="Move up">↑</button>` : ''}
+        ${i < db.queue.length - 1 ? `<button class="btn-outline btn-sm" onclick="moveQueue(${i}, 1)" title="Move down">↓</button>` : ''}
+        <button class="btn btn-sm" onclick="startFromQueue(${i})" title="Set as current book">Read</button>
+        <button class="delete-btn" onclick="removeFromQueue(${i})" title="Remove">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openAddQueue() {
+  document.getElementById('aq-title').value = '';
+  document.getElementById('aq-author').value = '';
+  document.getElementById('aq-addedby').value = currentUser;
+  document.getElementById('aq-cover-url').value = '';
+  document.getElementById('aq-cover-preview').style.display = 'none';
+  document.getElementById('modal-add-queue').classList.add('open');
+}
+
+
+
+async function saveQueue() {
+  const title = document.getElementById('aq-title').value.trim();
+  if (!title) return toast('Title required', 'error');
+  const cover = document.getElementById('aq-cover-url').value.trim();
+  db.queue.push({
+    title,
+    author: document.getElementById('aq-author').value.trim(),
+    cover,
+    addedBy: currentUser
+  });
+  await saveDB();
+  closeModal('modal-add-queue');
+  renderQueue();
+  toast('Added to queue!', 'success');
+}
+
+async function removeFromQueue(i) {
+  db.queue.splice(i, 1);
+  await saveDB();
+  renderQueue();
+  toast('Removed from queue', 'success');
+}
+
+async function moveQueue(i, dir) {
+  const q = db.queue;
+  const j = i + dir;
+  if (j < 0 || j >= q.length) return;
+  [q[i], q[j]] = [q[j], q[i]];
+  await saveDB();
+  renderQueue();
+}
+
+async function startFromQueue(i) {
+  const item = db.queue[i];
+  if (!item) return toast('Could not find that book', 'error');
+  if (!Array.isArray(db.currentBooks)) db.currentBooks = [];
+  db.currentBooks.push({
+    title: item.title,
+    author: item.author || '',
+    cover: item.cover || '',
+    totalPages: 0,
+    progress: { ayot: 0, ivyy: 0 },
+    readMarks: { ayot: false, ivyy: false }
+  });
+  db.queue.splice(i, 1);
+  await saveDB();
+  navigateTo('dashboard');
+  toast(`"${item.title}" added to currently reading!`, 'success');
 }
 
 // ---- SETTINGS ----
